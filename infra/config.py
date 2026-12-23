@@ -27,6 +27,7 @@ class ClusterConfig:
     gitops_repos: tuple[GitOpsRepo, ...]
     local_kind_node_image: str
     local_kind_gpu: bool
+    local_kind_firecracker: bool
     local_kind_device_plugin_chart_version: str
     gcp_location: str
     gcp_node_machine_type: str
@@ -131,6 +132,7 @@ def load_config() -> ClusterConfig:
             or f"kindest/node:{config.get('kubernetesVersion') or _default_kubernetes_version(target) or 'v1.34.0'}"
         ),
         local_kind_gpu=config.get_bool("kindGpu") if config.get("kindGpu") is not None else True,
+        local_kind_firecracker=bool(config.get_bool("kindFirecracker")),
         local_kind_device_plugin_chart_version=(
             config.get("kindDevicePluginChartVersion") or "0.19.1"
         ),

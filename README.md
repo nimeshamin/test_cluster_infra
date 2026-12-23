@@ -120,3 +120,18 @@ All three stacks provision GPU capacity by default. Workloads requesting `nvidia
 - Docker Desktop with WSL2 backend, **Kubernetes feature disabled** (we run kind, not DD's K8s).
 - Docker's `default-runtime` set to `nvidia` (`docker info | grep -i 'Default Runtime'` should report `nvidia`). Configure via Docker Desktop → Settings → Docker Engine → daemon.json.
 - Sanity check: `docker run --rm --gpus all nvidia/cuda:12.4.0-base-ubuntu22.04 nvidia-smi` shows the GPU.
+
+## Local Firecracker cluster (`firecracker-local` branch)
+
+Needs a Linux host with KVM. On Windows, `scripts/hyperv/New-FcDevVm.ps1` (run as Administrator) creates an Ubuntu 24.04 Hyper-V VM with nested virtualization and the tools installed. eBPF programs loaded there stay out of the WSL2 kernel.
+
+The `local-vm` stack (`Pulumi.local-vm.yaml`) creates a kind cluster with a tainted `firecracker=true` worker and no GPU worker. Inside the VM, with a backend local to it:
+
+```bash
+export PULUMI_CONFIG_PASSPHRASE=
+pulumi login file://$HOME
+uv sync
+pulumi up --stack local-vm
+```
+
+The control plane images are built and loaded by hand: see `apps/fc-control-plane/README.md` in `test_cluster_k8s_app`. Then run `scripts/e2e.sh` from `test_control_plane`.

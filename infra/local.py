@@ -36,6 +36,10 @@ nodes:
         kind: InitConfiguration
         nodeRegistration:
           taints: []
+"""
+
+
+GPU_WORKER_TEMPLATE = """\
   - role: worker
     image: {node_image}
     labels:
@@ -59,6 +63,25 @@ nodes:
           taints:
             - key: nvidia.com/gpu
               value: present
+              effect: NoSchedule
+"""
+
+
+# Runs Firecracker microVMs, labelled and tainted like the GKE nested-virt pool.
+# kind nodes are privileged containers, so /dev/kvm is already visible; this
+# needs a host with KVM (on Hyper-V: see scripts/hyperv).
+FIRECRACKER_WORKER_TEMPLATE = """\
+  - role: worker
+    image: {node_image}
+    labels:
+      firecracker: "true"
+    kubeadmConfigPatches:
+      - |
+        kind: JoinConfiguration
+        nodeRegistration:
+          taints:
+            - key: firecracker
+              value: "true"
               effect: NoSchedule
 """
 
@@ -98,6 +121,11 @@ def create_kind_cluster(cfg: ClusterConfig) -> KubernetesCluster:
     cluster_name = cfg.cluster_name
     node_image = cfg.local_kind_node_image
     config_yaml = KIND_CONFIG_TEMPLATE.format(cluster_name=cluster_name, node_image=node_image)
+    # A Firecracker cluster has no use for the GPU worker unless GPU is on too.
+    if cfg.local_kind_gpu or not cfg.local_kind_firecracker:
+        config_yaml += GPU_WORKER_TEMPLATE.format(node_image=node_image)
+    if cfg.local_kind_firecracker:
+        config_yaml += FIRECRACKER_WORKER_TEMPLATE.format(node_image=node_image)
 
     # `kind create cluster --config=-` reads cluster config from stdin. We
     # pre-delete any leftover cluster of the same name so re-running pulumi up

@@ -1,0 +1,7 @@
+config:
+  test-cluster:target: local
+  test-cluster:clusterName: test-cluster-fc
+  test-cluster:kindGpu: "false"
+  test-cluster:kindFirecracker: "true"
+  test-cluster:baseRepoRevision: firecracker-local
+  test-cluster:appRepoRevision: firecracker-local
